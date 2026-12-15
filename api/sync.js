@@ -10,7 +10,7 @@ const cors = (req, res) => {
 const json = (res, status, body) => res.status(status).json(body);
 const digest = value => crypto.createHash("sha256").update(value).digest("hex");
 const token = () => crypto.randomBytes(32).toString("base64url");
-const code = () => String(crypto.randomInt(0, 100000000)).padStart(8, "0");
+const code = () => String(crypto.randomInt(0, 10000000000)).padStart(10, "0");
 const supa = () => {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("sync_not_configured");
@@ -41,7 +41,7 @@ module.exports = async function handler(req, res) {
     const action = req.query.action || "";
     if (action === "create" && req.method === "POST") {
       const t = token(), pairing = code(), id = crypto.randomUUID();
-      await db("vespera_sync", "POST", { id, pair_code_hash: digest(pairing), data: {} });
+      await db("vespera_sync", "POST", { id, pair_code_hash: digest(pairing), pair_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(), data: {} });
       await db("vespera_sync_devices", "POST", { sync_id: id, token_hash: digest(t) });
       return json(res, 200, { token: t, pairingCode: pairing });
     }
@@ -69,7 +69,7 @@ module.exports = async function handler(req, res) {
     }
     if (action === "pair-code" && req.method === "POST") {
       const pairing = code();
-      await db("vespera_sync?id=eq." + encodeURIComponent(device.id), "PATCH", { pair_code_hash: digest(pairing) });
+      await db("vespera_sync?id=eq." + encodeURIComponent(device.id), "PATCH", { pair_code_hash: digest(pairing), pair_expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString() });
       return json(res, 200, { pairingCode: pairing });
     }
     if (action === "disconnect" && req.method === "POST") {
