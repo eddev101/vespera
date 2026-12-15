@@ -47,7 +47,7 @@ module.exports = async function handler(req, res) {
     }
     if (action === "pair" && req.method === "POST") {
       const pairing = String(req.body?.code || "").replace(/\D/g, "");
-      if (!/^\d{8}$/.test(pairing)) return json(res, 400, { error: "invalid_pairing_code" });
+      if (!/^\d{10}$/.test(pairing)) return json(res, 400, { error: "invalid_pairing_code" });
       const t = token(), { url, key } = supa();
       const r = await fetch(url + "/rest/v1/rpc/vespera_pair_device", { method: "POST", headers: {
         apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json"
