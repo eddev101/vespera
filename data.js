@@ -130,7 +130,7 @@ window.VESPERA_COLLECTIONS = [
   { id: "prestige-crime", name: "Prestige Crime", blurb: "Master planners, moral compromises and long games.", ids: ["se7en", "zodiac", "gone-girl", "breaking-bad", "better-call-saul", "the-sopranos", "true-detective", "mindhunter", "the-killer"] },
   { id: "dystopian-futures", name: "After the End", blurb: "Humanity rebuilding, resisting and reinventing itself.", ids: ["the-matrix", "blade-runner-2049", "mad-max-fury-road", "fallout", "12-monkeys"] },
   { id: "worlds-beyond", name: "Worlds Beyond", blurb: "Expansive science fiction with ideas that linger.", ids: ["arrival", "interstellar", "dune-part-two", "blade-runner-2049", "the-matrix", "severance", "fallout", "dark"] },
-;
+];
 
 // Home rows: [label, filter]
 window.VESPERA_ROWS = [
