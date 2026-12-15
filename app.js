@@ -49,6 +49,7 @@
   function removeWatchProgress(item) {
     const next = readWatchProgress().filter(x => progressKey(x) !== progressKey(item));
     try { localStorage.setItem(WATCH_PROGRESS_KEY, JSON.stringify(next)); } catch {}
+    queueSync("watchProgress");
     window.dispatchEvent(new Event("vespera-watch-progress"));
   }
   function formatWatchTime(seconds) {
