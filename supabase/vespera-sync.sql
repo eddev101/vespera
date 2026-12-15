@@ -2,6 +2,7 @@
 create table if not exists public.vespera_sync (
   id text primary key,
   pair_code_hash text,
+  pair_expires_at timestamptz,
   data jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
@@ -24,8 +25,8 @@ as $$
 declare paired_id text;
 begin
   update public.vespera_sync
-     set pair_code_hash = null, updated_at = now()
-   where pair_code_hash = p_code_hash
+     set pair_code_hash = null, pair_expires_at = null, updated_at = now()
+   where pair_code_hash = p_code_hash and pair_expires_at > now()
    returning id into paired_id;
   if paired_id is not null then
     insert into public.vespera_sync_devices(sync_id, token_hash) values (paired_id, p_token_hash);
