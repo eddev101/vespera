@@ -43,6 +43,7 @@
     const next = readWatchProgress().filter(x => progressKey(x) !== progressKey(item));
     next.push({ ...item, updatedAt: Date.now() });
     try { localStorage.setItem(WATCH_PROGRESS_KEY, JSON.stringify(next)); } catch {}
+    queueSync("watchProgress");
     window.dispatchEvent(new Event("vespera-watch-progress"));
   }
   function removeWatchProgress(item) {
@@ -2691,6 +2692,7 @@
     // data once before switching to guest mode so existing records are retained.
     if (SERVER && store.get("auth", null)) { try { hydrate(await api("me")); } catch {} }
     try { localStorage.removeItem("vespera.auth"); } catch {}
+    await restoreCloudSync();
     ensureGuestProfile();
     if (SERVER) { try { FEAT = { ...FEAT, ...(await api("features")) }; } catch {} }
     render();
