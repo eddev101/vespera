@@ -33,3 +33,4 @@ Once paired, changes to profiles, My Lists, preferences and Continue Watching pr
 - Supabase access is performed only by the Vercel function using the service-role key. Never put that key in `config.js`, GitHub Pages, or browser code.
 - The sync service stores profiles, list metadata, preferences and playback progress; it does not store video files or playback provider credentials.
 - Disconnecting removes that browser's device credential. It does not erase the shared cloud vault or other paired devices.
+  
