@@ -644,7 +644,19 @@
       const j = await tmdb(`search/${mk}`, mk === "movie" ? { query: t.title, primary_release_year: t.year } : { query: t.title, first_air_date_year: t.year });
       return listOf(j, mk)[0] || null;
     },
-    async collection(c) { return (await Promise.all(c.ids.map(id => data.resolveLocal(id).catch(() => null)))).filter(Boolean); },
+    async collection(c) {
+      // Director constellations use TMDB's person ID and verified directing credits.
+      // Static mode keeps the hand-curated fallback IDs in data.js.
+      if (LIVE && c.personId) {
+        const credits = await tmdb(`person/${c.personId}/movie_credits`);
+        const directed = (credits.crew || [])
+          .filter(x => x.job === "Director")
+          .map(x => fromTmdb({ ...x, media_type: "movie" }))
+          .filter(Boolean);
+        return uniq(directed).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      }
+      return (await Promise.all((c.ids || []).map(id => data.resolveLocal(id).catch(() => null)))).filter(Boolean);
+    },
     async franchise(name) {
       const s = await tmdb("search/collection", { query: name });
       const c = (s.results || [])[0]; if (!c) return { name, list: [] };
@@ -1055,6 +1067,7 @@
     const mine = state.list();
     const ROWS = LIVE ? window.VESPERA_TMDB_ROWS : window.VESPERA_ROWS;
     const rows = ROWS.map((r, idx) => idx === 4 ? asyncSpotlight(`Spotlight · ${r.label}`, () => data.row(r)) : asyncRow(r.label, data.rowMore(r), () => data.row(r)));
+    if (LIVE) COLLS.filter(c => c.personId).forEach(c => rows.push(asyncRow(c.name, `#/constellations/${c.id}`, () => data.collection(c))));
     const top = LIVE ? { label: "Top 10 Today", path: "trending/all/day" } : { pick: window.VESPERA_ROWS[1].pick.concat(window.VESPERA_ROWS[0].pick) };
     rows.splice(1, 0, asyncRow("Top 10 Today", null, async () => uniq(await data.row(top)), { rank: true }));
     return `
