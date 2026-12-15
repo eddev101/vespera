@@ -144,6 +144,10 @@ window.VESPERA_ROWS = [
   { label: "One More Episode, Promise", type: "tv" },
   { label: "Before the Millennium", before: 2000 },
   { label: "Pulled from Real History", genre: "History" },
+  { label: "The Nolan Effect", pick: ["following", "memento", "the-prestige", "inception", "interstellar", "tenet", "dunkirk", "oppenheimer"] },
+  { label: "Fincher's Dark Corners", pick: ["the-game", "se7en", "fight-club", "panic-room", "zodiac", "the-social-network", "gone-girl", "the-killer", "mindhunter"] },
+  { label: "Villeneuve's Worlds", pick: ["enemy", "prisoners", "sicario", "arrival", "blade-runner-2049", "dune-part-two"] },
+  { label: "Time Is Broken", pick: ["12-monkeys", "dark", "source-code", "primer", "looper", "predestination", "arrival", "interstellar", "tenet", "everything-everywhere", "mr-nobody", "russian-doll", "11-22-63", "bodies"] },
 ];
 
 // ---------- Live mode (TMDB) ----------
