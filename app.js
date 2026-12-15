@@ -257,7 +257,9 @@
       ensureGuestProfile();
       const result = await syncRequest("create", "POST", {});
       localStorage.setItem(SYNC_TOKEN_KEY, result.token);
-      await syncRequest("data", "PUT", { data: syncSnapshot() });
+      const snapshot = syncSnapshot();
+      await syncRequest("data", "PUT", { data: snapshot });
+      lastSyncAt = Date.parse(snapshot.updatedAt) || Date.now(); startSyncPolling();
       showPairingCode(result.pairingCode);
       render();
     } catch (e) { toast(e.code === "sync_not_configured" ? "Vespera Sync needs its cloud database configured first." : "Couldn't start Vespera Sync."); }
@@ -271,6 +273,7 @@
       localStorage.setItem(SYNC_TOKEN_KEY, result.token);
       const remote = await syncRequest("data");
       applySyncData(remote.data || {});
+      lastSyncAt = Date.parse(remote.data?.updatedAt) || Date.now(); startSyncPolling();
       toast("This device is now paired and syncing.");
       render();
     } catch (e) { toast(e.code === "pairing_code_expired_or_used" ? "That pairing code has expired or was already used." : "Couldn't pair this device. Check the code and try again."); }
