@@ -120,11 +120,11 @@ window.VESPERA_TITLES = [
 
 // "Constellations" — curated universes / collections
 window.VESPERA_COLLECTIONS = [
-  { id: "nolan", name: "The Nolan Files", blurb: "Time, memory and very large IMAX cameras.", ids: ["following", "memento", "the-prestige", "the-dark-knight", "inception", "interstellar", "dunkirk", "tenet", "oppenheimer"] },
+  { id: "nolan", name: "The Nolan Files", blurb: "Time, memory and very large IMAX cameras.", personId: 525, ids: ["following", "memento", "the-prestige", "the-dark-knight", "inception", "interstellar", "dunkirk", "tenet", "oppenheimer"] },
   { id: "albuquerque", name: "Albuquerque After Dark", blurb: "One desert city, two legendary descents.", ids: ["breaking-bad", "better-call-saul"] },
   { id: "ghibli", name: "Ghibli Skies", blurb: "Spirits, forests and wonder drawn by hand.", ids: ["spirited-away", "princess-mononoke"] },
-  { id: "villeneuve", name: "Villeneuve Worlds", blurb: "Vast silences, impossible choices and vaster landscapes.", ids: ["enemy", "prisoners", "sicario", "arrival", "blade-runner-2049", "dune-part-two"] },
-  { id: "fincher", name: "Fincher Noir", blurb: "Cold light, careful frames, obsession and nobody innocent.", ids: ["the-game", "se7en", "fight-club", "panic-room", "zodiac", "the-social-network", "gone-girl", "mindhunter", "the-killer"] },
+  { id: "villeneuve", name: "Villeneuve Worlds", blurb: "Vast silences, impossible choices and vaster landscapes.", personId: 137427, ids: ["enemy", "prisoners", "sicario", "arrival", "blade-runner-2049", "dune-part-two"] },
+  { id: "fincher", name: "Fincher Noir", blurb: "Cold light, careful frames, obsession and nobody innocent.", personId: 7467, ids: ["the-game", "se7en", "fight-club", "panic-room", "zodiac", "the-social-network", "gone-girl", "mindhunter", "the-killer"] },
   { id: "time-benders", name: "Time Benders", blurb: "Loops, paradoxes and stories that refuse to run in a straight line.", ids: ["12-monkeys", "dark", "source-code", "primer", "looper", "predestination", "arrival", "interstellar", "tenet", "everything-everywhere", "mr-nobody", "russian-doll", "11-22-63", "bodies"] },
   { id: "mind-games", name: "Mind Games", blurb: "Unreliable memories, shifting realities and impossible puzzles.", ids: ["memento", "the-prestige", "enemy", "severance", "dark", "mr-nobody"] },
   { id: "prestige-crime", name: "Prestige Crime", blurb: "Master planners, moral compromises and long games.", ids: ["se7en", "zodiac", "gone-girl", "breaking-bad", "better-call-saul", "the-sopranos", "true-detective", "mindhunter", "the-killer"] },
