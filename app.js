@@ -272,7 +272,7 @@
   async function pairCloudSync() {
     const field = document.getElementById("syncPairCode");
     const code = String(field?.value || "").replace(/\D/g, "");
-    if (code.length !== 8) return toast("Enter the 8-digit pairing code.");
+    if (code.length !== 10) return toast("Enter the 10-digit pairing code.");
     try {
       const result = await syncRequest("pair", "POST", { code });
       localStorage.setItem(SYNC_TOKEN_KEY, result.token);
@@ -1818,7 +1818,7 @@
         <section class="panel"><h2>Vespera Sync</h2>
           <p class="fine" style="padding:0;margin:0 0 14px">${syncToken() ? "This device is paired. Your profiles, My Lists, preferences and Continue Watching progress sync automatically." : "Pair your devices once. Vespera will then keep profiles, My Lists, preferences and Continue Watching progress in sync."}</p>
           ${syncToken() ? `<div class="hero-actions"><button class="btn btn-primary" data-action="sync-new-code">Pair another device</button><button class="btn btn-ghost" data-action="sync-disconnect">Disconnect this device</button></div>` : `<div class="hero-actions"><button class="btn btn-primary" data-action="sync-create">Set up cloud sync</button></div>
-          <div style="display:flex;gap:8px;align-items:center;margin-top:14px"><input class="input" id="syncPairCode" inputmode="numeric" maxlength="8" placeholder="8-digit pairing code" aria-label="Pairing code"><button class="btn btn-ghost" data-action="sync-pair">Pair device</button></div>`}
+          <div style="display:flex;gap:8px;align-items:center;margin-top:14px"><input class="input" id="syncPairCode" inputmode="numeric" maxlength="10" placeholder="10-digit pairing code" aria-label="Pairing code"><button class="btn btn-ghost" data-action="sync-pair">Pair device</button></div>`}
           <p class="fine" style="margin-top:12px">Pairing codes work once. Keep your paired device private; disconnect it here if you no longer use it.</p>
           <details style="margin-top:10px"><summary class="fine">Manual backup (optional)</summary><div class="hero-actions" style="margin-top:10px"><button class="btn btn-ghost" data-action="backup-export">${icons.ext} Export backup</button><button class="btn btn-ghost" data-action="backup-import">Import backup</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden></details>
         </section>
