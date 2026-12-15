@@ -173,7 +173,7 @@
   // ---------- private cloud sync (GitHub Pages + Vercel + Supabase) ----------
   const SYNC_TOKEN_KEY = "vespera.sync-token";
   const syncBase = (CFG.syncApi || "https://vespera-sync.vercel.app/api/sync").replace(/\/$/, "");
-  let syncTimer = null, syncBusy = false, syncPending = false, syncPollTimer = null, lastSyncAt = 0;
+  let syncTimer = null, syncBusy = false, syncPending = false, syncPollTimer = null, lastSyncAt = 0, syncDirty = false, syncRevision = 0;
   const syncToken = () => { try { return localStorage.getItem(SYNC_TOKEN_KEY) || ""; } catch { return ""; } };
   async function syncRequest(action, method = "GET", body) {
     const headers = { "Content-Type": "application/json" };
@@ -207,9 +207,11 @@
     if (syncBusy) { syncPending = true; return; }
     syncBusy = true;
     try {
+      const revision = syncRevision;
       const snapshot = syncSnapshot();
       await syncRequest("data", "PUT", { data: snapshot });
       lastSyncAt = Date.parse(snapshot.updatedAt) || Date.now();
+      if (revision === syncRevision) syncDirty = false;
     } catch (e) {
       if (e.status === 401) {
         try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch {}
@@ -222,6 +224,7 @@
   }
   function queueSync(key) {
     if (hydrating || !syncToken() || !["profiles","current","lists","perf","autoplay","region","lang","watchProgress"].includes(key)) return;
+    syncDirty = true; syncRevision++;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(syncNow, 900);
   }
@@ -236,7 +239,7 @@
   function startSyncPolling() {
     if (syncPollTimer || !syncToken()) return;
     syncPollTimer = setInterval(async () => {
-      if (!syncToken() || document.visibilityState === "hidden" || syncBusy) return;
+      if (!syncToken() || document.visibilityState === "hidden" || syncBusy || syncDirty) return;
       try {
         const result = await syncRequest("data");
         const remoteTime = Date.parse(result.data?.updatedAt) || 0;
@@ -278,7 +281,7 @@
       lastSyncAt = Date.parse(remote.data?.updatedAt) || Date.now(); startSyncPolling();
       toast("This device is now paired and syncing.");
       render();
-    } catch (e) { toast(e.code === "pairing_code_expired_or_used" ? "That pairing code has expired or was already used." : "Couldn't pair this device. Check the code and try again."); }
+    } catch (e) { toast(e.code === "pairing_code_expired_or_used" ? "That pairing code is invalid or has already been used." : "Couldn't pair this device. Check the code and try again."); }
   }
   async function generatePairingCode() {
     try { const result = await syncRequest("pair-code", "POST", {}); showPairingCode(result.pairingCode); }
