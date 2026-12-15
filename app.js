@@ -168,6 +168,108 @@
     if (expired) toast("Your session ended — please sign in again");
   }
 
+  // ---------- private cloud sync (GitHub Pages + Vercel + Supabase) ----------
+  const SYNC_TOKEN_KEY = "vespera.sync-token";
+  const syncBase = (CFG.syncApi || "https://vespera-sync.vercel.app/api/sync").replace(/\/$/, "");
+  let syncTimer = null, syncBusy = false, syncPending = false;
+  const syncToken = () => { try { return localStorage.getItem(SYNC_TOKEN_KEY) || ""; } catch { return ""; } };
+  async function syncRequest(action, method = "GET", body) {
+    const headers = { "Content-Type": "application/json" };
+    if (syncToken()) headers.Authorization = "Bearer " + syncToken();
+    const r = await fetch(syncBase + "?action=" + encodeURIComponent(action), { method, headers,
+      body: body === undefined ? undefined : JSON.stringify(body) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(data.error || "Sync request failed"), { status: r.status, code: data.error });
+    return data;
+  }
+  function syncSnapshot() {
+    return { profiles: store.get("profiles", []), current: store.get("current", null), lists: store.get("lists", {}),
+      prefs: Object.fromEntries(["perf", "autoplay", "region", "lang"].map(k => [k, store.get(k, null)]).filter(([,v]) => v !== null)),
+      watchProgress: readWatchProgress(), updatedAt: new Date().toISOString() };
+  }
+  function applySyncData(data) {
+    if (!data || typeof data !== "object") return;
+    hydrating = true;
+    try {
+      store.set("profiles", Array.isArray(data.profiles) ? data.profiles : []);
+      store.set("current", data.current || null);
+      store.set("lists", data.lists && typeof data.lists === "object" ? data.lists : {});
+      Object.entries(data.prefs || {}).forEach(([k,v]) => { if (["perf","autoplay","region","lang"].includes(k)) store.set(k,v); });
+      if (Array.isArray(data.watchProgress)) localStorage.setItem(WATCH_PROGRESS_KEY, JSON.stringify(data.watchProgress));
+    } finally { hydrating = false; }
+    ensureGuestProfile();
+    window.dispatchEvent(new Event("vespera-watch-progress"));
+  }
+  async function syncNow() {
+    if (!syncToken() || hydrating) return;
+    if (syncBusy) { syncPending = true; return; }
+    syncBusy = true;
+    try {
+      await syncRequest("data", "PUT", { data: syncSnapshot() });
+    } catch (e) {
+      if (e.status === 401) {
+        try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch {}
+        toast("This device's Vespera Sync link expired. Pair it again in Settings.");
+      } else toast("Vespera couldn't sync just now. It will retry when you make another change.");
+    } finally {
+      syncBusy = false;
+      if (syncPending) { syncPending = false; queueSync("profiles"); }
+    }
+  }
+  function queueSync(key) {
+    if (hydrating || !syncToken() || !["profiles","current","lists","perf","autoplay","region","lang","watchProgress"].includes(key)) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(syncNow, 900);
+  }
+  async function restoreCloudSync() {
+    if (!syncToken()) return;
+    try { const result = await syncRequest("data"); applySyncData(result.data || {}); }
+    catch (e) {
+      if (e.status === 401) { try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch {} }
+      else toast("Couldn't reach Vespera Sync. Your local data is still available.");
+    }
+  }
+  function showPairingCode(code) {
+    modal(`<h2>Pair another device</h2><p>Enter this one-time code on the other device in Settings → Vespera Sync.</p><div style="font-size:30px;font-weight:800;letter-spacing:.18em;text-align:center;padding:20px 0;color:var(--text)">${esc(code)}</div><p class="fine">This code can be used once. Generate a fresh code for each additional device.</p><div class="modal-actions"><button class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary" id="copyPairCode">Copy code</button></div>`, el => {
+      el.querySelector("#copyPairCode").onclick = () => {
+        (navigator.clipboard?.writeText(code) || Promise.reject()).then(() => toast("Pairing code copied"), () => toast("Copy the code shown above"));
+      };
+    }, "sync-pair-modal");
+  }
+  async function createCloudSync() {
+    try {
+      ensureGuestProfile();
+      const result = await syncRequest("create", "POST", {});
+      localStorage.setItem(SYNC_TOKEN_KEY, result.token);
+      await syncRequest("data", "PUT", { data: syncSnapshot() });
+      showPairingCode(result.pairingCode);
+      render();
+    } catch (e) { toast(e.code === "sync_not_configured" ? "Vespera Sync needs its cloud database configured first." : "Couldn't start Vespera Sync."); }
+  }
+  async function pairCloudSync() {
+    const field = document.getElementById("syncPairCode");
+    const code = String(field?.value || "").replace(/\D/g, "");
+    if (code.length !== 8) return toast("Enter the 8-digit pairing code.");
+    try {
+      const result = await syncRequest("pair", "POST", { code });
+      localStorage.setItem(SYNC_TOKEN_KEY, result.token);
+      const remote = await syncRequest("data");
+      applySyncData(remote.data || {});
+      toast("This device is now paired and syncing.");
+      render();
+    } catch (e) { toast(e.code === "pairing_code_expired_or_used" ? "That pairing code has expired or was already used." : "Couldn't pair this device. Check the code and try again."); }
+  }
+  async function generatePairingCode() {
+    try { const result = await syncRequest("pair-code", "POST", {}); showPairingCode(result.pairingCode); }
+    catch { toast("Couldn't generate a pairing code."); }
+  }
+  async function disconnectCloudSync() {
+    try { await syncRequest("disconnect", "POST", {}); } catch {}
+    try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch {}
+    toast("This device has been disconnected. Your cloud data remains available to paired devices.");
+    render();
+  }
+
   // ---------- item registry ----------
   const items = new Map();
   const reg = it => { items.set(it.key, it); return it; };
@@ -1689,12 +1791,12 @@
           ${tog("autoplay", state.autoplay, "Autoplay trailers", "Play muted trailers in heroes.")}
           ${tog("perf", state.perf, "Performance mode", "Fewer animations, no background video.")}
         </section>
-        <section class="panel"><h2>Move Vespera between devices</h2>
-          <p class="fine" style="padding:0;margin:0 0 14px">No account or sign-up required. Export a Vespera backup on this device, then import that file on another device to transfer profiles, My Lists, settings and Continue Watching progress.</p>
-          <div class="hero-actions"><button class="btn btn-primary" data-action="backup-export">${icons.ext} Export backup</button>
-            <button class="btn btn-ghost" data-action="backup-import">Import backup</button></div>
-          <input id="backupFile" type="file" accept="application/json,.json" hidden>
-          <p class="fine" style="margin-top:12px">Backups are stored wherever you save the file. Importing replaces the Vespera data on this device.</p>
+        <section class="panel"><h2>Vespera Sync</h2>
+          <p class="fine" style="padding:0;margin:0 0 14px">${syncToken() ? "This device is paired. Your profiles, My Lists, preferences and Continue Watching progress sync automatically." : "Pair your devices once. Vespera will then keep profiles, My Lists, preferences and Continue Watching progress in sync."}</p>
+          ${syncToken() ? `<div class="hero-actions"><button class="btn btn-primary" data-action="sync-new-code">Pair another device</button><button class="btn btn-ghost" data-action="sync-disconnect">Disconnect this device</button></div>` : `<div class="hero-actions"><button class="btn btn-primary" data-action="sync-create">Set up cloud sync</button></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-top:14px"><input class="input" id="syncPairCode" inputmode="numeric" maxlength="8" placeholder="8-digit pairing code" aria-label="Pairing code"><button class="btn btn-ghost" data-action="sync-pair">Pair device</button></div>`}
+          <p class="fine" style="margin-top:12px">Pairing codes work once. Keep your paired device private; disconnect it here if you no longer use it.</p>
+          <details style="margin-top:10px"><summary class="fine">Manual backup (optional)</summary><div class="hero-actions" style="margin-top:10px"><button class="btn btn-ghost" data-action="backup-export">${icons.ext} Export backup</button><button class="btn btn-ghost" data-action="backup-import">Import backup</button></div><input id="backupFile" type="file" accept="application/json,.json" hidden></details>
         </section>
         <section class="panel"><h2>Your data</h2><p class="fine" style="padding:0;margin:0 0 14px">Your profiles, lists and viewing progress are stored locally in this browser unless you export a backup.</p>
           <button class="btn btn-ghost" data-action="clear-list">Clear ${esc(state.current?.name || "current profile")}’s list</button>
@@ -2477,7 +2579,7 @@
         toast(state.perf ? "Performance mode on — motion reduced" : "Performance mode off"); }
       if (a === "autoplay") { state.autoplay = !state.autoplay; act.querySelector(".switch").classList.toggle("on", state.autoplay); act.setAttribute("aria-checked", state.autoplay);
         toast(state.autoplay ? "Trailers will autoplay (muted)" : "Trailer autoplay off"); }
-      if (a === "backup-export") exportVesperaBackup();
+      if (a === "sync-create") createCloudSync();\n      if (a === "sync-pair") pairCloudSync();\n      if (a === "sync-new-code") generatePairingCode();\n      if (a === "sync-disconnect") disconnectCloudSync();\n      if (a === "backup-export") exportVesperaBackup();
       if (a === "backup-import") document.getElementById("backupFile")?.click();
       if (a === "clear-list") modal(`<h2>Clear ${esc(state.current?.name)}'s list?</h2><p>This removes every saved title from this profile. It can't be undone.</p>
         <div class="modal-actions"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="confirmClear">Clear list</button></div>`,
