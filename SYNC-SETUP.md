@@ -22,14 +22,14 @@ If Vercel assigns a different domain, update `syncApi` in `config.js` to that ex
 
 ## 3. Publish the frontend
 
-Merge the Vespera cloud-sync changes into `main`. GitHub Pages will publish the updated Settings page. On the first device, open **Settings → Vespera Sync → Set up cloud sync**. Keep the displayed one-time 8-digit code. On each additional device, open the same page, enter the code and choose **Pair device**. Generate a fresh code from an already paired device for every further device.
+Merge the Vespera cloud-sync changes into `main`. GitHub Pages will publish the updated Settings page. On the first device, open **Settings → Vespera Sync → Set up cloud sync**. Keep the displayed one-time 10-digit code. On each additional device, open the same page, enter the code and choose **Pair device**. Generate a fresh code from an already paired device for every further device.
 
 Once paired, changes to profiles, My Lists, preferences and Continue Watching progress are uploaded automatically. The local copy remains available if the network is temporarily unavailable; the next local change triggers another sync attempt.
 
 ## Security notes
 
 - The app's device credential is a random 256-bit token stored in that browser's local storage. Anyone with access to that browser profile can use its paired device.
-- Pairing codes are single-use. Treat them like passwords while pairing.
+- Pairing codes are single-use and expire after ten minutes. Treat them like passwords while pairing.
 - Supabase access is performed only by the Vercel function using the service-role key. Never put that key in `config.js`, GitHub Pages, or browser code.
 - The sync service stores profiles, list metadata, preferences and playback progress; it does not store video files or playback provider credentials.
 - Disconnecting removes that browser's device credential. It does not erase the shared cloud vault or other paired devices.
