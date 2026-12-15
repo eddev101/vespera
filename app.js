@@ -207,7 +207,9 @@
     if (syncBusy) { syncPending = true; return; }
     syncBusy = true;
     try {
-      const snapshot = syncSnapshot();\n      await syncRequest("data", "PUT", { data: snapshot });\n      lastSyncAt = Date.parse(snapshot.updatedAt) || Date.now();
+      const snapshot = syncSnapshot();
+      await syncRequest("data", "PUT", { data: snapshot });
+      lastSyncAt = Date.parse(snapshot.updatedAt) || Date.now();
     } catch (e) {
       if (e.status === 401) {
         try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch {}
@@ -1954,7 +1956,8 @@
     aiMsgs.push({ role: "user", content: text }); aiBusy = true; aiRender();
     // Send titles back as text so Claude remembers what it already suggested.
     const history = aiMsgs.filter(m => !m.error).map(m => ({ role: m.role,
-      content: m.role === "assistant" && m.picks?.length ? `${m.content}\n(Suggested: ${m.picks.map(p => { const t = items.get(p.key); return t ? `${t.title} (${t.year || "?"})` : ""; }).filter(Boolean).join(", ")})` : m.content }));
+      content: m.role === "assistant" && m.picks?.length ? `${m.content}
+(Suggested: ${m.picks.map(p => { const t = items.get(p.key); return t ? `${t.title} (${t.year || "?"})` : ""; }).filter(Boolean).join(", ")})` : m.content }));
     try {
       const r = await api("assistant", "POST", { messages: history });
       const picks = (r.picks || []).map(p => { const t = fromTmdb(p.result); return t ? { key: t.key, why: p.why } : null; }).filter(Boolean);
@@ -2598,7 +2601,11 @@
         toast(state.perf ? "Performance mode on — motion reduced" : "Performance mode off"); }
       if (a === "autoplay") { state.autoplay = !state.autoplay; act.querySelector(".switch").classList.toggle("on", state.autoplay); act.setAttribute("aria-checked", state.autoplay);
         toast(state.autoplay ? "Trailers will autoplay (muted)" : "Trailer autoplay off"); }
-      if (a === "sync-create") createCloudSync();\n      if (a === "sync-pair") pairCloudSync();\n      if (a === "sync-new-code") generatePairingCode();\n      if (a === "sync-disconnect") disconnectCloudSync();\n      if (a === "backup-export") exportVesperaBackup();
+      if (a === "sync-create") createCloudSync();
+      if (a === "sync-pair") pairCloudSync();
+      if (a === "sync-new-code") generatePairingCode();
+      if (a === "sync-disconnect") disconnectCloudSync();
+      if (a === "backup-export") exportVesperaBackup();
       if (a === "backup-import") document.getElementById("backupFile")?.click();
       if (a === "clear-list") modal(`<h2>Clear ${esc(state.current?.name)}'s list?</h2><p>This removes every saved title from this profile. It can't be undone.</p>
         <div class="modal-actions"><button class="btn btn-ghost" data-close>Cancel</button><button class="btn btn-primary" id="confirmClear">Clear list</button></div>`,
