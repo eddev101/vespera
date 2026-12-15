@@ -173,7 +173,7 @@
   // ---------- private cloud sync (GitHub Pages + Vercel + Supabase) ----------
   const SYNC_TOKEN_KEY = "vespera.sync-token";
   const syncBase = (CFG.syncApi || "https://vespera-sync.vercel.app/api/sync").replace(/\/$/, "");
-  let syncTimer = null, syncBusy = false, syncPending = false, syncPollTimer = null, lastSyncAt = 0, syncDirty = false, syncRevision = 0;
+  let syncBusy = false, syncPending = false, syncPollTimer = null, lastSyncAt = 0, syncDirty = false, syncRevision = 0;
   const syncToken = () => { try { return localStorage.getItem(SYNC_TOKEN_KEY) || ""; } catch { return ""; } };
   async function syncRequest(action, method = "GET", body) {
     const headers = { "Content-Type": "application/json" };
