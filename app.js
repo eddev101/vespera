@@ -31,7 +31,7 @@
   const byId = Object.fromEntries(TITLES.map(t => [t.id, t]));
   const $app = document.getElementById("app");
   const IMG = "https://image.tmdb.org/t/p/";
-  const PLAYBACK_API = (CFG.playbackApi || "https://flixstar-api.onrender.com/api").replace(/\/$/, "");
+  const PLAYBACK_API = (CFG.playbackApi || "https://flixstar-api.vercel.app/api").replace(/\/$/, "");
   const WATCH_PROGRESS_KEY = "vespera.watch-progress";
   const WATCH_PROGRESS_MIN_SECONDS = 120;
   function readWatchProgress() {
