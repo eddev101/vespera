@@ -1560,6 +1560,7 @@
         <div><b>${e.episode_number}. ${esc(e.name)}</b>
           <div class="meta" style="color:var(--muted);font-size:12.5px;margin:4px 0 6px">${e.air_date ? `<span>${esc(fmtDate(e.air_date))}</span>` : ""}${e.runtime ? `<span class="dot"></span><span>${e.runtime}m</span>` : ""}${e.vote_average ? `<span class="dot"></span><span>★ ${e.vote_average.toFixed(1)}</span>` : ""}</div>
           <p>${esc(e.overview || "No description yet.")}</p>
+           <button type="button" class="btn btn-primary ep-play" data-action="play-episode" data-key="${esc(t.key)}" data-season="${Number(n)}" data-episode="${Number(e.episode_number)}">${icons.play} Play episode</button>
         </div></article>`).join("") || empty("No episodes listed", "");
     } catch { box.innerHTML = failBox(); }
   }
@@ -2483,6 +2484,10 @@
         (el, close) => el.querySelector("#confirmClear").onclick = () => { state.clearList(); close(); toast("List cleared"); });
       if (a === "surprise") data.random().then(r => { if (r) location.hash = `#/title/${r.key}`; }).catch(() => toast("Couldn't pick one — try again"));
       if (a === "play-title") { location.hash = act.getAttribute("href") || `#/watch/${act.dataset.key || ""}`; }
+      if (a === "play-episode") {
+        const key = act.dataset.key, season = Number(act.dataset.season), episode = Number(act.dataset.episode);
+        if (key && season > 0 && episode > 0) location.hash = `#/watch/${encodeURIComponent(key)}?season=${season}&episode=${episode}`;
+      }
       if (a === "continue-manage") {
         const section = document.getElementById("continueWatching");
         if (section) {
