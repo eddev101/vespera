@@ -173,7 +173,7 @@
   // ---------- private cloud sync (GitHub Pages + Vercel + Supabase) ----------
   const SYNC_TOKEN_KEY = "vespera.sync-token";
   const syncBase = (CFG.syncApi || "https://vespera-sync.vercel.app/api/sync").replace(/\/$/, "");
-  let syncTimer = null, syncBusy = false, syncPending = false;
+  let syncTimer = null, syncBusy = false, syncPending = false, syncPollTimer = null, lastSyncAt = 0;
   const syncToken = () => { try { return localStorage.getItem(SYNC_TOKEN_KEY) || ""; } catch { return ""; } };
   async function syncRequest(action, method = "GET", body) {
     const headers = { "Content-Type": "application/json" };
@@ -207,7 +207,7 @@
     if (syncBusy) { syncPending = true; return; }
     syncBusy = true;
     try {
-      await syncRequest("data", "PUT", { data: syncSnapshot() });
+      const snapshot = syncSnapshot();\n      await syncRequest("data", "PUT", { data: snapshot });\n      lastSyncAt = Date.parse(snapshot.updatedAt) || Date.now();
     } catch (e) {
       if (e.status === 401) {
         try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch {}
@@ -225,11 +225,25 @@
   }
   async function restoreCloudSync() {
     if (!syncToken()) return;
-    try { const result = await syncRequest("data"); applySyncData(result.data || {}); }
+    try { const result = await syncRequest("data"); applySyncData(result.data || {}); lastSyncAt = Date.parse(result.data?.updatedAt) || Date.now(); startSyncPolling(); }
     catch (e) {
       if (e.status === 401) { try { localStorage.removeItem(SYNC_TOKEN_KEY); } catch {} }
       else toast("Couldn't reach Vespera Sync. Your local data is still available.");
     }
+  }
+  function startSyncPolling() {
+    if (syncPollTimer || !syncToken()) return;
+    syncPollTimer = setInterval(async () => {
+      if (!syncToken() || document.visibilityState === "hidden" || syncBusy) return;
+      try {
+        const result = await syncRequest("data");
+        const remoteTime = Date.parse(result.data?.updatedAt) || 0;
+        if (remoteTime > lastSyncAt) {
+          applySyncData(result.data || {});
+          lastSyncAt = remoteTime;
+        }
+      } catch {}
+    }, 25000);
   }
   function showPairingCode(code) {
     modal(`<h2>Pair another device</h2><p>Enter this one-time code on the other device in Settings → Vespera Sync.</p><div style="font-size:30px;font-weight:800;letter-spacing:.18em;text-align:center;padding:20px 0;color:var(--text)">${esc(code)}</div><p class="fine">This code can be used once. Generate a fresh code for each additional device.</p><div class="modal-actions"><button class="btn btn-ghost" data-close>Close</button><button class="btn btn-primary" id="copyPairCode">Copy code</button></div>`, el => {
