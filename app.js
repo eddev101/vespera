@@ -1303,7 +1303,7 @@
         <div class="pv-head">
           ${t.logo ? `<img class="pv-logo" src="${esc(t.logo)}" alt="${esc(t.title)}">` : `<h2 class="pv-title">${esc(t.title)}</h2>`}
           <div class="pv-actions">
-            ${LIVE && t.tmdbId ? `<a class="btn btn-light" href="#/watch/${esc(t.key)}" data-action="play-title">${icons.play} Play</a>` : ""}
+            ${LIVE && t.tmdbId ? `<a class="btn btn-light" href="#/watch/${esc(t.key)}" data-action="play-title" data-close>${icons.play} Play</a>` : ""}
             ${t.trailer ? `<button class="btn btn-primary" data-action="trailer" data-yt="${esc(t.trailer)}">${icons.play} Trailer</button>` : ""}
             <button class="pv-round" data-save="${esc(t.key)}" aria-label="${saved ? "Remove from" : "Add to"} My List">${saved ? icons.check : icons.plus}</button>
             <a class="btn btn-ghost pv-more" data-preview-more href="#/title/${esc(t.key)}">More info</a>
